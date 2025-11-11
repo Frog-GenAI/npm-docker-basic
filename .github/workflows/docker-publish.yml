@@ -1,0 +1,44 @@
+name: Build and Push Docker Image to JFrog Fly
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup JFrog Fly
+        uses: jfrog/fly-action@v1
+        with:
+          url: https://yaronl55.jfrog.io
+
+      - name: Set image name and tag
+        id: image
+        run: |
+          IMAGE_NAME="yaronl55.jfrog.io/docker/npm-docker-example"
+          IMAGE_TAG="${GITHUB_SHA::7}"
+          echo "image_name=${IMAGE_NAME}" >> $GITHUB_OUTPUT
+          echo "image_tag=${IMAGE_TAG}" >> $GITHUB_OUTPUT
+          echo "full_image=${IMAGE_NAME}:${IMAGE_TAG}" >> $GITHUB_OUTPUT
+          echo "latest_image=${IMAGE_NAME}:latest" >> $GITHUB_OUTPUT
+
+      - name: Build Docker image
+        run: |
+          docker build -t ${{ steps.image.outputs.full_image }} .
+          docker tag ${{ steps.image.outputs.full_image }} ${{ steps.image.outputs.latest_image }}
+
+      - name: Push Docker image to JFrog Fly
+        run: |
+          docker push ${{ steps.image.outputs.full_image }}
+          docker push ${{ steps.image.outputs.latest_image }}
