@@ -28,6 +28,21 @@ jobs:
         with:
           url: https://yaronl55.jfrog.io
 
+      - name: Auto-increment version
+        run: |
+          # Get current version from package.json
+          CURRENT_VERSION=$(node -p "require('./package.json').version")
+          echo "Current version: $CURRENT_VERSION"
+          
+          # Create new version with GitHub run number
+          NEW_VERSION="${CURRENT_VERSION}-ci.${GITHUB_RUN_NUMBER}"
+          echo "New version: $NEW_VERSION"
+          
+          # Update package.json with new version
+          npm version $NEW_VERSION --no-git-tag-version
+          
+          echo "✅ Version updated to $NEW_VERSION"
+
       - name: Install dependencies
         run: npm install
 
